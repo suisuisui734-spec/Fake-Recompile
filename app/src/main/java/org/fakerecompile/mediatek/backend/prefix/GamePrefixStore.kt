@@ -13,7 +13,7 @@ import java.util.concurrent.ConcurrentHashMap
  */
 class GamePrefixStore(context: Context) {
     private val root = File(context.applicationContext.filesDir, "game-prefixes")
-    private val locks = ConcurrentHashMap<Long, Any>()
+    private val locks = Array(64) { Any() }
 
     init {
         ensureDirectory(root)
@@ -40,6 +40,10 @@ class GamePrefixStore(context: Context) {
         val prefix = prefixDirectory(gameId)
         if (prefix.exists()) return@synchronized inspectUnlocked(gameId, prefix)
         ensureDirectory(prefix)
+        ensureDirectory(File(prefix, "drive_c"))
+        ensureDirectory(File(prefix, "dosdevices"))
+        ensureDirectory(File(prefix, "drive_c/windows"))
+        ensureDirectory(File(prefix, "drive_c/users"))
         PrefixStatus(gameId, prefix, PrefixState.INITIALIZATION_REQUIRED)
     }
 
@@ -69,7 +73,7 @@ class GamePrefixStore(context: Context) {
 
     private fun lockFor(gameId: Long): Any {
         require(gameId > 0) { "Game id must be positive" }
-        return locks.getOrPut(gameId) { Any() }
+        return locks[(gameId % locks.size).toInt()]
     }
 
     private fun ensureDirectory(directory: File) {
