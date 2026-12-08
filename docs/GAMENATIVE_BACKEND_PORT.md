@@ -11,8 +11,8 @@ GameNative is licensed under GNU GPL-3.0. Any source copied or adapted from it m
 Fake-Recompile keeps its compact APK-Recompile-style screen and adopts backend boundaries inspired by GameNative:
 
 - Catalog: persistent game records referencing user-selected SAF URIs.
-- Runtime inventory: verifies installed component files and checks that Box64/Wine executables are 64-bit little-endian AArch64 ELF binaries.
-- Runtime engine: versioned Wine/Proton and Box64 implementations behind an interface.
+- Runtime inventory: verifies Box64 is a 64-bit little-endian AArch64 ELF and the Proton Wine/wineboot guest binaries are 64-bit little-endian x86-64 ELF.
+- Runtime engine: ARM64 Box64 host, x86-64 Proton/Wine guest, and versioned runtime payloads behind explicit interfaces.
 - Prefix/container: isolated per-game prefix workspace and explicit Wine initialization state.
 - Graphics: Android Vulkan feature reporting, followed by future Vulkan extension/driver inspection and Mali-specific graphics selection.
 - Launch lifecycle: readiness, preparation, process start, monitoring, stop and diagnostics.
@@ -23,6 +23,9 @@ Fake-Recompile keeps its compact APK-Recompile-style screen and adopts backend b
 
 - SQLite game catalog with validation, parameterized queries and transaction-safe writes.
 - Runtime engine contract and explicit launch state model.
+- Android linker-based command executor for bounded ARM64 setup commands and a managed long-running process controller. The execution chain is system linker64 → ARM64 Box64 → x86-64 Wine guest.
+- Proton runtime layout validation and Box64/Wine command factory with a dedicated guest-library search path.
+- Wine prefix initialization command planning through Box64 and `wineboot --init`, followed by registry verification.
 - Serialized launch coordinator with stop requests, executor-shutdown handling and main-thread state notifications.
 - Runtime inventory checks for required component files and AArch64 ELF headers.
 - Per-game prefix workspace creation, inspection and deletion. A newly created workspace is not reported as a Wine-initialized prefix.
@@ -38,7 +41,7 @@ Fake-Recompile keeps its compact APK-Recompile-style screen and adopts backend b
 ## Not implemented yet
 
 - A concrete Android-compatible Wine/Proton + Box64 process adapter.
-- A concrete native executable/process loader and Android SELinux/W^X compatibility path required for executing runtime payloads on modern Android. The current command executor intentionally fails closed; it does not pretend that `ProcessBuilder` can execute app-private runtime binaries.
+- End-to-end device validation of the linker64 → Box64 → x86-64 Wine chain, including the actual runtime library layout and Android SELinux policy on supported MediaTek devices.
 - Actual wineboot prefix initialization, Wine registry/configuration and filesystem mapping.
 - Vulkan instance/device/extension enumeration and Mali-specific graphics selection.
 - DXVK/VKD3D deployment and per-game graphics configuration.
