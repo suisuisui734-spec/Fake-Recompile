@@ -21,7 +21,8 @@ class WinePrefixInitializerTest {
                     override fun execute(command: RuntimeCommand) =
                         RuntimeCommandResult(null, false, "", "loader unavailable")
                 },
-                wineExecutable = File(runtime, "wine"),
+                box64Executable = File(runtime, "box64"),
+                winebootExecutable = File(runtime, "wineboot"),
                 workingDirectory = runtime
             )
             val result = initializer.initialize(1, prefix)
