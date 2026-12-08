@@ -9,7 +9,7 @@ import java.io.RandomAccessFile
 /**
  * Performs structural checks on extracted runtime payloads.
  * This is deliberately stricter than checking whether a directory exists:
- * executable payloads must be non-empty ELF AArch64 binaries.
+ * Box64 must be an AArch64 ELF, while Proton Wine and wineboot must be x86-64 ELF guests.
  */
 class RuntimeInventory(private val runtimeRoot: File) {
 
@@ -19,7 +19,7 @@ class RuntimeInventory(private val runtimeRoot: File) {
             val status = inspector.inspect(component)
             val invalid = when (component) {
                 RuntimeComponent.BOX64 -> listOf("bin/box64").filterNot { isElfMachine(File(runtimeRoot, "${component.directoryName}/$it"), EM_AARCH64) }
-                RuntimeComponent.PROTON -> listOf("files/bin/wine").filterNot { isElfMachine(File(runtimeRoot, "${component.directoryName}/$it"), EM_X86_64) }
+                RuntimeComponent.PROTON -> listOf("files/bin/wine", "files/bin/wineboot").filterNot { isElfMachine(File(runtimeRoot, "${component.directoryName}/$it"), EM_X86_64) }
                 else -> emptyList()
             }
             status.copy(
