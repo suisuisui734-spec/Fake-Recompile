@@ -1,5 +1,6 @@
 package org.fakerecompile.mediatek.backend.runtime
 
+import org.fakerecompile.mediatek.runtime.RuntimeComponent
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
