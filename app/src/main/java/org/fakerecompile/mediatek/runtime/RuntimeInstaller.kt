@@ -30,6 +30,7 @@ class RuntimeInstaller(private val runtimeRoot: File) {
                         continue
                     }
                     zeroBlocks = 0
+                    verifyHeaderChecksum(header)
                     val name = tarString(header, 0, 100)
                     val prefix = tarString(header, 345, 155)
                     val rawPath = if (prefix.isEmpty()) name else prefix + "/" + name
@@ -72,6 +73,7 @@ class RuntimeInstaller(private val runtimeRoot: File) {
                         else -> error("Unsupported tar entry type")
                     }
                 }
+                require(zeroBlocks == 2) { "TAR archive is missing its end markers" }
             }
             require(extracted.size == expected.size) { "Archive missing files: " + (expected.keys - extracted) }
             if (target.exists()) check(target.renameTo(backup)) { "Cannot back up previous runtime" }
@@ -106,6 +108,15 @@ class RuntimeInstaller(private val runtimeRoot: File) {
             if (count > 0) offset += count
         }
         return true
+    }
+
+    private fun verifyHeaderChecksum(header: ByteArray) {
+        val stored = octal(header, 148, 8)
+        var calculated = 0L
+        for (index in header.indices) {
+            calculated += if (index in 148..155) 32 else header[index].toInt() and 0xff
+        }
+        require(stored == calculated) { "Invalid TAR header checksum" }
     }
 
     private fun tarString(bytes: ByteArray, offset: Int, length: Int): String {
