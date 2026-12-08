@@ -27,6 +27,10 @@ Fake-Recompile keeps its compact APK-Recompile-style screen and adopts backend b
 - Runtime inventory checks for required component files and AArch64 ELF headers.
 - Per-game prefix workspace creation, inspection and deletion. A newly created workspace is not reported as a Wine-initialized prefix.
 - Android device compatibility report using supported ABIs, API level and Vulkan hardware feature declarations.
+- Native Vulkan probe for physical-device names, vendor/device IDs, driver/API versions, queue families, memory heaps, selected extensions and GPU features.
+- Structured Mali/GPU diagnostics that report observed capabilities without claiming DXVK/VKD3D compatibility.
+- Validated runtime command descriptors and a fail-closed executor contract for Android's app-private no-exec constraints.
+- Wine prefix initialization orchestration through `wineboot --init`, with registry-file verification and bounded timeout.
 - SAF executable validation for .exe display names and current read access.
 - GameBackend composition facade joining catalog, prefix, runtime inventory, diagnostics and optional launch coordinator.
 - Unit tests for runtime ELF validation and game-record validation.
@@ -34,7 +38,7 @@ Fake-Recompile keeps its compact APK-Recompile-style screen and adopts backend b
 ## Not implemented yet
 
 - A concrete Android-compatible Wine/Proton + Box64 process adapter.
-- The native executable loader and Android SELinux/W^X compatibility path required for executing runtime payloads on modern Android.
+- A concrete native executable/process loader and Android SELinux/W^X compatibility path required for executing runtime payloads on modern Android. The current command executor intentionally fails closed; it does not pretend that `ProcessBuilder` can execute app-private runtime binaries.
 - Actual wineboot prefix initialization, Wine registry/configuration and filesystem mapping.
 - Vulkan instance/device/extension enumeration and Mali-specific graphics selection.
 - DXVK/VKD3D deployment and per-game graphics configuration.
