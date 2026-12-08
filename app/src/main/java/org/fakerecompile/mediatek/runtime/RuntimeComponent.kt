@@ -4,7 +4,7 @@ import java.io.File
 
 enum class RuntimeComponent(val directoryName: String, val requiredFiles: List<String>) {
     BOX64("box64", listOf("bin/box64")),
-    PROTON("proton", listOf("proton", "files/bin/wine")),
+    PROTON("proton", listOf("proton", "files/bin/wine", "files/bin/wineboot")),
     DXVK("dxvk", listOf("x64/dxgi.dll", "x64/d3d11.dll")),
     VKD3D("vkd3d", listOf("x64/d3d12.dll"))
 }
