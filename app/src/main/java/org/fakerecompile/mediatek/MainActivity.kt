@@ -6,12 +6,17 @@ import android.view.Gravity
 import android.widget.LinearLayout
 import android.widget.ScrollView
 import android.widget.TextView
+import org.fakerecompile.mediatek.runtime.RuntimePaths
 
 class MainActivity : Activity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
 
         val profile = DeviceProfile.detect(this)
+        val runtimeStatuses = runCatching {
+            RuntimePaths(this).inspector().inspectAll()
+        }.getOrElse { emptyList() }
+
         val content = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             setPadding(24, 32, 24, 24)
@@ -23,28 +28,38 @@ class MainActivity : Activity() {
             gravity = Gravity.CENTER_VERTICAL
         })
         content.addView(TextView(this).apply {
-            text = "MediaTek compatibility research prototype · v0.2.0"
+            text = "MediaTek compatibility research prototype · v0.3.0"
             textSize = 14f
             setPadding(0, 8, 0, 24)
         })
 
-        val lines = listOf(
-            "Manufacturer: ${profile.manufacturer}",
-            "Model: ${profile.model}",
-            "Hardware: ${profile.hardware}",
-            "MediaTek detected: ${if (profile.isMediaTek) "Yes" else "No / uncertain"}",
-            "ABIs: ${profile.abiList.joinToString()}",
-            "Android Vulkan feature: ${if (profile.hasVulkanFeature) "Present" else "Not reported"}",
-            "Vulkan hardware level: ${profile.vulkanLevel ?: "Unknown"}",
-            "",
-            "Native Vulkan probe",
-            VulkanNative.probe(),
-            "",
-            "Runtime status",
-            "Proton: Not integrated",
-            "Box64: Not integrated",
-            "Container engine: Not implemented"
-        )
+        val lines = buildList {
+            add("DEVICE")
+            add("Manufacturer: ${profile.manufacturer}")
+            add("Model: ${profile.model}")
+            add("Hardware: ${profile.hardware}")
+            add("MediaTek detected: ${if (profile.isMediaTek) "Yes" else "No / uncertain"}")
+            add("ABIs: ${profile.abiList.joinToString()}")
+            add("Android Vulkan feature: ${if (profile.hasVulkanFeature) "Present" else "Not reported"}")
+            add("Vulkan hardware level: ${profile.vulkanLevel ?: "Unknown"}")
+            add("")
+            add("NATIVE VULKAN")
+            add(VulkanNative.probe())
+            add("")
+            add("RUNTIME PAYLOAD INSPECTION")
+            if (runtimeStatuses.isEmpty()) {
+                add("Runtime directory unavailable")
+            } else {
+                runtimeStatuses.forEach { status ->
+                    add("${status.component.name}: ${if (status.installed) "Payload present" else "Not installed"}")
+                    if (!status.installed) {
+                        add("  Missing: ${status.missingFiles.joinToString()}")
+                    }
+                }
+            }
+            add("")
+            add("Note: presence checks do not prove runtime compatibility or successful execution.")
+        }
 
         lines.forEach { line ->
             content.addView(TextView(this).apply {
