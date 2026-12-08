@@ -1,5 +1,8 @@
 package org.fakerecompile.mediatek.backend.runtime
 
+import org.fakerecompile.mediatek.runtime.ComponentStatus
+import org.fakerecompile.mediatek.runtime.RuntimeComponent
+import org.fakerecompile.mediatek.runtime.RuntimeInspector
 import java.io.File
 import java.io.RandomAccessFile
 
