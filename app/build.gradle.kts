@@ -45,4 +45,5 @@ android {
 dependencies {
     implementation("com.github.luben:zstd-jni:1.5.6-9")
     testImplementation("junit:junit:4.13.2")
+    testImplementation("org.json:json:20240303")
 }
