@@ -23,7 +23,7 @@ class MainActivity : Activity() {
             gravity = Gravity.CENTER_VERTICAL
         })
         content.addView(TextView(this).apply {
-            text = "MediaTek compatibility research prototype · v0.1.0"
+            text = "MediaTek compatibility research prototype · v0.2.0"
             textSize = 14f
             setPadding(0, 8, 0, 24)
         })
@@ -34,8 +34,11 @@ class MainActivity : Activity() {
             "Hardware: ${profile.hardware}",
             "MediaTek detected: ${if (profile.isMediaTek) "Yes" else "No / uncertain"}",
             "ABIs: ${profile.abiList.joinToString()}",
-            "Vulkan feature: ${if (profile.hasVulkanFeature) "Present" else "Not reported"}",
+            "Android Vulkan feature: ${if (profile.hasVulkanFeature) "Present" else "Not reported"}",
             "Vulkan hardware level: ${profile.vulkanLevel ?: "Unknown"}",
+            "",
+            "Native Vulkan probe",
+            VulkanNative.probe(),
             "",
             "Runtime status",
             "Proton: Not integrated",
