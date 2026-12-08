@@ -32,9 +32,10 @@ class RuntimeInstaller(private val runtimeRoot: File) {
                     zeroBlocks = 0
                     val name = tarString(header, 0, 100)
                     val prefix = tarString(header, 345, 155)
-                    val path = RuntimeManifest.validatePath(if (prefix.isEmpty()) name else prefix + "/" + name)
+                    val rawPath = if (prefix.isEmpty()) name else prefix + "/" + name
                     val size = octal(header, 124, 12)
                     val type = header[156].toInt().toChar()
+                    val path = RuntimeManifest.validatePath(if (type == '5') rawPath.trimEnd('/') else rawPath)
                     require(size >= 0 && size <= MAX_FILE) { "Invalid tar entry size" }
                     when (type) {
                         '\u0000', '0' -> {
