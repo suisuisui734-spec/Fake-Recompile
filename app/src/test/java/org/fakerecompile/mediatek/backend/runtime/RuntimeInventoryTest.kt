@@ -30,6 +30,7 @@ class RuntimeInventoryTest {
                 writeText("#!/system/bin/sh\nexit 0\n")
             }
             writeElf(File(root, "proton/files/bin/wine"), 62)
+            writeElf(File(root, "proton/files/bin/wineboot"), 62)
 
             val report = RuntimeInventory(root).inspect()
             assertTrue(report.isInstalled(RuntimeComponent.BOX64))
