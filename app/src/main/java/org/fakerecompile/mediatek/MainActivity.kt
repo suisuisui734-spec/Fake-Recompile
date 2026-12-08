@@ -131,6 +131,10 @@ class MainActivity : Activity() {
         super.onActivityResult(requestCode, resultCode, data)
         if (resultCode != RESULT_OK) return
         val uri = data?.data ?: return
+        runCatching {
+            val readPermission = data.flags and Intent.FLAG_GRANT_READ_URI_PERMISSION
+            if (readPermission != 0) contentResolver.takePersistableUriPermission(uri, readPermission)
+        }
         when (requestCode) {
             REQUEST_ARCHIVE -> archiveUri = uri
             REQUEST_MANIFEST -> manifestUri = uri
