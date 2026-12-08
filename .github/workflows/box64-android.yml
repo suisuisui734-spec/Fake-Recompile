@@ -22,13 +22,21 @@ jobs:
       - name: Install build tools
         run: |
           sudo apt-get update
-          sudo apt-get install -y cmake ninja-build make git wget unzip zstd python3
+          sudo apt-get install -y cmake ninja-build make git wget unzip zstd python3 libzydis-dev
 
       - name: Install Android NDK
         run: |
           wget -q https://dl.google.com/android/repository/android-ndk-r26b-linux.zip
           unzip -q android-ndk-r26b-linux.zip
           echo "ANDROID_NDK_HOME=$PWD/android-ndk-r26b" >> "$GITHUB_ENV"
+
+      - name: Prepare Android system headers and libraries
+        run: |
+          git clone https://github.com/termux/termux-docker.git
+          git -C termux-docker checkout 148b93d989cbc572719e050135b3e13f115f2a8e~1
+          sudo cp -rf termux-docker/system/arm /system
+          sudo chown -R "$(whoami):$(whoami)" /system
+          sudo chmod 755 -R /system
 
       - name: Checkout pinned upstream Box64
         run: |
