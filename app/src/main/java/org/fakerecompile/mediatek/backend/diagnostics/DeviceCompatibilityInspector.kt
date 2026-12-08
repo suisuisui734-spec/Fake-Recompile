@@ -4,7 +4,7 @@ import android.content.Context
 import android.content.pm.PackageManager
 import android.os.Build
 import org.fakerecompile.mediatek.backend.runtime.RuntimeInventoryReport
-import org.fakerecompile.mediatek.backend.runtime.RuntimeComponent
+import org.fakerecompile.mediatek.runtime.RuntimeComponent
 
 /**
  * Reports facts exposed by Android and the installed runtime inventory.
