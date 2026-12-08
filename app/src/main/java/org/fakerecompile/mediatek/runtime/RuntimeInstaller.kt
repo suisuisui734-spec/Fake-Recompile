@@ -63,6 +63,9 @@ class RuntimeInstaller(private val runtimeRoot: File) {
                             }
                             val actual = digest.digest().joinToString("") { "%02x".format(it) }
                             require(actual == spec.sha256) { "SHA-256 mismatch: " + path }
+                            if (spec.executable) {
+                                check(output.setExecutable(true, false)) { "Cannot mark executable: " + path }
+                            }
                             skipExactly(input, (512 - size % 512) % 512)
                         }
                         '5' -> {
