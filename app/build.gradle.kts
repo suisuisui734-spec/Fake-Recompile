@@ -32,8 +32,7 @@ android {
             version = "3.22.1"
         }
     }
-
-    dependencies {\n        implementation("com.github.luben:zstd-jni:1.5.6-9")\n    }\n\n    compileOptions {
+    compileOptions {
         sourceCompatibility = JavaVersion.VERSION_17
         targetCompatibility = JavaVersion.VERSION_17
     }
@@ -41,4 +40,8 @@ android {
     kotlinOptions {
         jvmTarget = "17"
     }
+}
+
+dependencies {
+    implementation("com.github.luben:zstd-jni:1.5.6-9")
 }
