@@ -10,12 +10,13 @@ import java.io.Closeable
 import java.util.concurrent.CopyOnWriteArraySet
 import java.util.concurrent.ExecutorService
 import java.util.concurrent.Executors
+import java.util.concurrent.RejectedExecutionException
 import java.util.concurrent.atomic.AtomicBoolean
 import java.util.concurrent.atomic.AtomicReference
 
 /**
  * Serializes launch/stop operations and publishes state changes on the main thread.
- * The coordinator does not invent a runtime command: a concrete RuntimeEngine must be supplied.
+ * A concrete Android-compatible RuntimeEngine must be supplied by the application.
  */
 class LaunchCoordinator(
     private val engine: RuntimeEngine,
@@ -33,11 +34,13 @@ class LaunchCoordinator(
     private val stopRequested = AtomicBoolean(false)
     private val listeners = CopyOnWriteArraySet<Listener>()
     private val closed = AtomicBoolean(false)
+    private val lifecycleLock = Any()
     @Volatile private var activeSession: RuntimeSession? = null
 
     fun currentState(): LaunchState = state.get()
 
     fun addListener(listener: Listener) {
+        if (closed.get()) return
         listeners.add(listener)
         dispatch(listener, state.get())
     }
@@ -47,7 +50,6 @@ class LaunchCoordinator(
     }
 
     fun launch(game: GameRecord): Boolean {
-        if (closed.get()) return false
         val valid = runCatching { game.validate() }.getOrElse {
             publish(LaunchState.Failed(game.id, it.message ?: "Invalid game record"))
             return false
@@ -57,84 +59,101 @@ class LaunchCoordinator(
             return false
         }
 
-        while (true) {
+        synchronized(lifecycleLock) {
+            if (closed.get()) return false
             val previous = state.get()
             if (previous is LaunchState.Preparing ||
                 previous is LaunchState.Running ||
                 previous is LaunchState.Stopping
             ) return false
-            if (state.compareAndSet(previous, LaunchState.Preparing(valid.id))) break
-        }
-
-        stopRequested.set(false)
-        publish(LaunchState.Preparing(valid.id))
-        worker.execute {
-            try {
-                val check = engine.inspect(valid)
-                if (!check.ready) {
-                    fail(valid.id, check.explanation
-                        ?: check.missingRequirements.joinToString().ifBlank { "Runtime is not ready" })
-                    return@execute
-                }
-                if (stopRequested.get() || closed.get()) {
-                    publish(LaunchState.Stopped(valid.id))
-                    return@execute
-                }
-
-                val preparation = engine.prepare(valid)
-                if (!preparation.ready) {
-                    fail(valid.id, preparation.explanation ?: "Runtime preparation failed")
-                    return@execute
-                }
-                if (stopRequested.get() || closed.get()) {
-                    publish(LaunchState.Stopped(valid.id))
-                    return@execute
-                }
-
-                val session = engine.launch(valid)
-                activeSession = session
-                if (stopRequested.get() || closed.get()) {
-                    publish(LaunchState.Stopping(valid.id))
-                    runCatching { engine.stop(session) }
-                    activeSession = null
-                    publish(LaunchState.Stopped(valid.id))
-                } else {
-                    publish(LaunchState.Running(valid.id, session))
-                }
-            } catch (failure: Throwable) {
-                fail(valid.id, failure.message ?: failure.javaClass.simpleName)
+            stopRequested.set(false)
+            state.set(LaunchState.Preparing(valid.id))
+            notifyListeners(LaunchState.Preparing(valid.id))
+            return enqueueLocked {
+                runLaunch(valid)
+            }.also { accepted ->
+                if (!accepted) publish(LaunchState.Failed(valid.id, "Launch worker is unavailable"))
             }
         }
-        return true
+    }
+
+    private fun runLaunch(game: GameRecord) {
+        try {
+            val check = engine.inspect(game)
+            if (!check.ready) {
+                fail(game.id, check.explanation
+                    ?: check.missingRequirements.joinToString().ifBlank { "Runtime is not ready" })
+                return
+            }
+            if (stopRequested.get() || closed.get()) {
+                publish(LaunchState.Stopped(game.id))
+                return
+            }
+
+            val preparation = engine.prepare(game)
+            if (!preparation.ready) {
+                fail(game.id, preparation.explanation ?: "Runtime preparation failed")
+                return
+            }
+            if (stopRequested.get() || closed.get()) {
+                publish(LaunchState.Stopped(game.id))
+                return
+            }
+
+            val session = engine.launch(game)
+            activeSession = session
+            if (stopRequested.get() || closed.get()) {
+                publish(LaunchState.Stopping(game.id))
+                engine.stop(session)
+                activeSession = null
+                publish(LaunchState.Stopped(game.id))
+            } else {
+                publish(LaunchState.Running(game.id, session))
+            }
+        } catch (failure: Exception) {
+            fail(game.id, failure.message ?: failure.javaClass.simpleName)
+        }
     }
 
     fun stop(): Boolean {
-        if (closed.get()) return false
-        return when (val current = state.get()) {
-            is LaunchState.Preparing -> {
-                stopRequested.set(true)
-                publish(LaunchState.Stopping(current.gameId))
-                true
-            }
-            is LaunchState.Running -> {
-                if (!state.compareAndSet(current, LaunchState.Stopping(current.gameId))) {
-                    return stop()
+        synchronized(lifecycleLock) {
+            if (closed.get()) return false
+            return when (val current = state.get()) {
+                is LaunchState.Preparing -> {
+                    stopRequested.set(true)
+                    publish(LaunchState.Stopping(current.gameId))
+                    true
                 }
-                publish(LaunchState.Stopping(current.gameId))
-                worker.execute {
-                    val session = activeSession
-                    val result = runCatching { if (session != null) engine.stop(session) }
-                    activeSession = null
-                    result.fold(
-                        { publish(LaunchState.Stopped(current.gameId)) },
-                        { fail(current.gameId, it.message ?: "Failed to stop game") }
-                    )
+                is LaunchState.Running -> {
+                    if (!state.compareAndSet(current, LaunchState.Stopping(current.gameId))) {
+                        return false
+                    }
+                    notifyListeners(LaunchState.Stopping(current.gameId))
+                    enqueueLocked {
+                        val result = runCatching {
+                            activeSession?.let(engine::stop)
+                        }
+                        activeSession = null
+                        result.fold(
+                            { publish(LaunchState.Stopped(current.gameId)) },
+                            { fail(current.gameId, it.message ?: "Failed to stop game") }
+                        )
+                    }.also { accepted ->
+                        if (!accepted) fail(current.gameId, "Stop worker is unavailable")
+                    }
                 }
-                true
+                else -> false
             }
-            else -> false
         }
     }
+
+    private fun enqueueLocked(task: () -> Unit): Boolean =
+        try {
+            worker.execute(task)
+            true
+        } catch (_: RejectedExecutionException) {
+            false
+        }
 
     private fun fail(gameId: Long, reason: String) {
         publish(LaunchState.Failed(gameId, reason.take(1000)))
@@ -142,7 +161,11 @@ class LaunchCoordinator(
 
     private fun publish(next: LaunchState) {
         state.set(next)
-        listeners.forEach { dispatch(it, next) }
+        notifyListeners(next)
+    }
+
+    private fun notifyListeners(value: LaunchState) {
+        listeners.forEach { dispatch(it, value) }
     }
 
     private fun dispatch(listener: Listener, value: LaunchState) {
@@ -152,14 +175,16 @@ class LaunchCoordinator(
     }
 
     override fun close() {
-        if (!closed.compareAndSet(false, true)) return
-        stopRequested.set(true)
-        val session = activeSession
-        if (session != null) {
-            worker.execute { runCatching { engine.stop(session) } }
+        synchronized(lifecycleLock) {
+            if (!closed.compareAndSet(false, true)) return
+            stopRequested.set(true)
+            val session = activeSession
+            if (session != null) {
+                enqueueLocked { runCatching { engine.stop(session) } }
+            }
+            activeSession = null
+            listeners.clear()
+            worker.shutdown()
         }
-        activeSession = null
-        listeners.clear()
-        worker.shutdown()
     }
 }
