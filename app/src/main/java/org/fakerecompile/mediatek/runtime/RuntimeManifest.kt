@@ -31,7 +31,7 @@ data class RuntimeManifest(val component: RuntimeComponent, val version: String,
         }
 
         internal fun validatePath(raw: String): String {
-            val normalized = raw.replace('\\\\', '/')
+            val normalized = raw.replace('\\', '/')
             require(normalized.isNotBlank() && normalized.length <= 240) { "Invalid path" }
             require(!normalized.startsWith('/') && !normalized.matches(Regex("^[A-Za-z]:.*"))) {
                 "Absolute path rejected"
