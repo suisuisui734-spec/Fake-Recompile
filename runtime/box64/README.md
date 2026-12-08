@@ -11,10 +11,10 @@ This workflow builds the **official ptitSeb/box64** source for Android bionic AR
 
 ## Output layout
 
-The artifact contains:
+The GitHub Actions artifact publishes two separate files:
 
-- `manifest.json`
-- `bin/box64`
+- `box64-android-arm64.tar.zst` containing `bin/box64`
+- `package/manifest.json`, supplied separately to `RuntimeInstaller.install(...)`
 
 The manifest follows Fake-Recompile runtime schema v1 and marks the Box64 executable as executable. The Android app's installer verifies its size and SHA-256 before activation.
 
