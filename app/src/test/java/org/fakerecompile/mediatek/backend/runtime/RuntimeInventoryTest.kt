@@ -29,7 +29,7 @@ class RuntimeInventoryTest {
                 parentFile?.mkdirs()
                 writeText("#!/system/bin/sh\nexit 0\n")
             }
-            writeElf(File(root, "proton/files/bin/wine"))
+            writeElf(File(root, "proton/files/bin/wine"), 62)
 
             val report = RuntimeInventory(root).inspect()
             assertTrue(report.isInstalled(RuntimeComponent.BOX64))
@@ -63,7 +63,7 @@ class RuntimeInventoryTest {
         }
     }
 
-    private fun writeElf(file: File) {
+    private fun writeElf(file: File, machine: Int = 183) {
         file.parentFile?.mkdirs()
         val header = ByteArray(64)
         header[0] = 0x7f
@@ -72,7 +72,8 @@ class RuntimeInventoryTest {
         header[3] = 'F'.code.toByte()
         header[4] = 2
         header[5] = 1
-        header[18] = 183.toByte()
+        header[18] = machine.toByte()
+        header[19] = (machine ushr 8).toByte()
         file.writeBytes(header)
     }
 }
