@@ -18,8 +18,8 @@ class RuntimeInventory(private val runtimeRoot: File) {
         val statuses = RuntimeComponent.entries.associateWith { component ->
             val status = inspector.inspect(component)
             val invalid = when (component) {
-                RuntimeComponent.BOX64 -> listOf("bin/box64").filterNot { isAarch64Elf(File(runtimeRoot, "${component.directoryName}/$it")) }
-                RuntimeComponent.PROTON -> listOf("files/bin/wine").filterNot { isAarch64Elf(File(runtimeRoot, "${component.directoryName}/$it")) }
+                RuntimeComponent.BOX64 -> listOf("bin/box64").filterNot { isElfMachine(File(runtimeRoot, "${component.directoryName}/$it"), EM_AARCH64) }
+                RuntimeComponent.PROTON -> listOf("files/bin/wine").filterNot { isElfMachine(File(runtimeRoot, "${component.directoryName}/$it"), EM_X86_64) }
                 else -> emptyList()
             }
             status.copy(
@@ -30,7 +30,7 @@ class RuntimeInventory(private val runtimeRoot: File) {
         return RuntimeInventoryReport(statuses)
     }
 
-    private fun isAarch64Elf(file: File): Boolean {
+    private fun isElfMachine(file: File, expectedMachine: Int): Boolean {
         if (!file.isFile || file.length() < ELF_HEADER_SIZE || !file.canRead()) return false
         return runCatching {
             RandomAccessFile(file, "r").use { input ->
@@ -42,8 +42,8 @@ class RuntimeInventory(private val runtimeRoot: File) {
                     header[3] == 'F'.code.toByte() &&
                     header[4] == ELFCLASS64 &&
                     header[5] == ELFDATA2LSB &&
-                    header[18] == EM_AARCH64.toByte() &&
-                    header[19] == 0.toByte()
+                    header[18] == expectedMachine.toByte() &&
+                    header[19] == (expectedMachine ushr 8).toByte()
             }
         }.getOrDefault(false)
     }
@@ -53,6 +53,7 @@ class RuntimeInventory(private val runtimeRoot: File) {
         private const val ELFCLASS64: Byte = 2
         private const val ELFDATA2LSB: Byte = 1
         private const val EM_AARCH64 = 183
+        private const val EM_X86_64 = 62
     }
 }
 
