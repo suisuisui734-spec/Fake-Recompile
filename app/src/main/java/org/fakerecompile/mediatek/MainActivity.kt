@@ -184,9 +184,9 @@ class MainActivity : Activity() {
     }
 
     private fun heading(eyebrow: String, title: String, subtitle: String = "") {
-        label(eyebrow.uppercase(), 11f, blue, true)
-        label(title, 27f, text, true, 8)
-        if (subtitle.isNotEmpty()) label(subtitle, 13f, secondary, false, 6)
+        addLabel(eyebrow.uppercase(), 11f, blue, true)
+        addLabel(title, 27f, text, true, 8)
+        if (subtitle.isNotEmpty()) addLabel(subtitle, 13f, secondary, false, 6)
         gap(18)
     }
 
