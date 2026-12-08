@@ -19,7 +19,7 @@ class MainActivity : Activity() {
     private val surface = Color.rgb(24, 30, 41)
     private val surface2 = Color.rgb(34, 42, 56)
     private val blue = Color.rgb(119, 168, 255)
-    private val text = Color.rgb(239, 243, 250)
+    private val primaryText = Color.rgb(239, 243, 250)
     private val secondary = Color.rgb(151, 163, 183)
     private lateinit var content: LinearLayout
     private lateinit var navigation: LinearLayout
@@ -80,7 +80,7 @@ class MainActivity : Activity() {
         val d = DeviceProfile.detect(this)
         panel {
             label("DEVICE STATUS", 11f, blue, true)
-            label(d.manufacturer + " " + d.model, 18f, text, true, 8)
+            label(d.manufacturer + " " + d.model, 18f, primaryText, true, 8)
             label("Hardware: " + d.hardware, 13f, secondary, false, 5)
             label("MediaTek: " + d.isMediaTek + "   •   ABI: " + d.abiList.firstOrNull(), 12f, secondary, false, 5)
             label("Vulkan feature: " + d.hasVulkanFeature, 12f, secondary, false, 5)
@@ -94,7 +94,7 @@ class MainActivity : Activity() {
         gap(12)
         panel {
             label("GAME LIBRARY", 11f, blue, true)
-            label(if (selectedGame == null) "No game added yet." else displayName(selectedGame!!), 16f, text, true, 8)
+            label(if (selectedGame == null) "No game added yet." else displayName(selectedGame!!), 16f, primaryText, true, 8)
             action("Open Library") { page = "library"; render() }
         }
         label("Windows game execution is not available in this build yet.", 12f, secondary, false, 14)
@@ -112,7 +112,7 @@ class MainActivity : Activity() {
             label("YOUR GAMES", 11f, blue, true)
             if (selectedGame == null) label("Your library is empty.", 14f, secondary, false, 8)
             else {
-                label(displayName(selectedGame!!), 16f, text, true, 8)
+                label(displayName(selectedGame!!), 16f, primaryText, true, 8)
                 label("Imported · Not runnable yet", 12f, secondary, false, 4)
                 action("View game details") { page = "details"; render() }
                 action("Remove game") { selectedGame = null; render() }
@@ -123,7 +123,7 @@ class MainActivity : Activity() {
     private fun details() {
         heading("Game Details", "Selected executable information.")
         panel {
-            label(if (selectedGame == null) "No game selected" else displayName(selectedGame!!), 18f, text, true)
+            label(if (selectedGame == null) "No game selected" else displayName(selectedGame!!), 18f, primaryText, true)
             label(if (selectedGame == null) "Add a game from Game Library first." else selectedGame.toString(), 11f, secondary, false, 8)
             label("Run action is intentionally unavailable until the Proton + Box64 execution backend is ready.", 13f, secondary, false, 12)
             action("Back to Library") { page = "library"; render() }
@@ -134,7 +134,7 @@ class MainActivity : Activity() {
         heading("Container Manager", "Isolated Windows environments for each game.")
         panel {
             label("NO CONTAINERS", 11f, blue, true)
-            label("Container creation, Wine prefixes, environment variables, and per-game runtime selection are not implemented yet. No fake containers are displayed.", 14f, text, false, 8)
+            label("Container creation, Wine prefixes, environment variables, and per-game runtime selection are not implemented yet. No fake containers are displayed.", 14f, primaryText, false, 8)
             action("Manage runtime payloads") { page = "runtime"; render() }
         }
     }
@@ -166,7 +166,7 @@ class MainActivity : Activity() {
         gap(12)
         panel {
             label("INSTALLED RUNTIMES", 11f, blue, true)
-            runtimeStatus = label("", 13f, text, false, 8)
+            runtimeStatus = label("", 13f, primaryText, false, 8)
             refreshRuntimeStatus()
         }
         gap(12)
@@ -185,14 +185,14 @@ class MainActivity : Activity() {
 
     private fun heading(eyebrow: String, title: String, subtitle: String = "") {
         addLabel(eyebrow.uppercase(), 11f, blue, true)
-        addLabel(title, 27f, text, true, 8)
+        addLabel(title, 27f, primaryText, true, 8)
         if (subtitle.isNotEmpty()) addLabel(subtitle, 13f, secondary, false, 6)
         gap(18)
     }
 
     private fun setting(title: String, subtitle: String, destination: String) {
         panel {
-            label(title, 16f, text, true)
+            label(title, 16f, primaryText, true)
             label(subtitle, 12f, secondary, false, 4)
             action("Open  ›") { if (destination == "about") AlertDialog.Builder(this@MainActivity).setTitle("PC GAME").setMessage("Windows x86_64 → Proton/Wine → Box64 → DXVK/VKD3D → Vulkan. Android integration is under development.").setPositiveButton("OK", null).show() else { page = destination; render() } }
         }
@@ -224,13 +224,13 @@ class MainActivity : Activity() {
     }
 
     private fun action(title: String, enabled: Boolean = true, click: () -> Unit): Button {
-        val b = Button(this).apply { text = title; isAllCaps = false; isEnabled = enabled; setTextColor(text); setBackgroundColor(surface2); setOnClickListener { click() } }
+        val b = Button(this).apply { text = title; isAllCaps = false; isEnabled = enabled; setTextColor(this@MainActivity.primaryText); setBackgroundColor(surface2); setOnClickListener { click() } }
         content.addView(b, LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(7) })
         return b
     }
 
     private fun LinearLayout.action(title: String, enabled: Boolean = true, click: () -> Unit): Button {
-        val b = Button(this@MainActivity).apply { text = title; isAllCaps = false; isEnabled = enabled; setTextColor(text); setBackgroundColor(surface2); setOnClickListener { click() } }
+        val b = Button(this@MainActivity).apply { text = title; isAllCaps = false; isEnabled = enabled; setTextColor(this@MainActivity.primaryText); setBackgroundColor(surface2); setOnClickListener { click() } }
         addView(b, LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(7) })
         return b
     }
@@ -240,7 +240,7 @@ class MainActivity : Activity() {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
             setPadding(0, dp(6), 0, dp(6))
-            addView(TextView(this@MainActivity).apply { this.text = left; textSize = 13f; setTextColor(text) }, LinearLayout.LayoutParams(0, -2, 1f))
+            addView(TextView(this@MainActivity).apply { this.text = left; textSize = 13f; setTextColor(this@MainActivity.primaryText) }, LinearLayout.LayoutParams(0, -2, 1f))
             addView(TextView(this@MainActivity).apply { this.text = right; textSize = 12f; setTextColor(if (ok) Color.rgb(112, 205, 157) else secondary) })
         }
         addView(r)
