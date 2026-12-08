@@ -2,6 +2,7 @@ package org.fakerecompile.mediatek.runtime
 
 import com.github.luben.zstd.ZstdInputStream
 import java.io.File
+import java.io.IOException
 import java.io.InputStream
 import java.security.MessageDigest
 
@@ -20,6 +21,7 @@ class RuntimeInstaller(private val runtimeRoot: File) {
             val expected = manifest.files.associateBy { it.path }
             val extracted = HashSet<String>()
             var total = 0L
+            var entryCount = 0
             ZstdInputStream(compressedTar.buffered()).use { input ->
                 val header = ByteArray(512)
                 var zeroBlocks = 0
@@ -30,6 +32,8 @@ class RuntimeInstaller(private val runtimeRoot: File) {
                         continue
                     }
                     zeroBlocks = 0
+                    entryCount++
+                    require(entryCount <= MAX_ENTRIES) { "TAR contains too many entries" }
                     verifyHeaderChecksum(header)
                     val name = tarString(header, 0, 100)
                     val prefix = tarString(header, 345, 155)
@@ -79,16 +83,25 @@ class RuntimeInstaller(private val runtimeRoot: File) {
                 require(zeroBlocks == 2) { "TAR archive is missing its end markers" }
             }
             require(extracted.size == expected.size) { "Archive missing files: " + (expected.keys - extracted) }
-            if (target.exists()) check(target.renameTo(backup)) { "Cannot back up previous runtime" }
+
+            val hadPreviousRuntime = target.exists()
+            if (hadPreviousRuntime) check(target.renameTo(backup)) { "Cannot back up previous runtime" }
             if (!staging.renameTo(target)) {
-                if (backup.exists()) backup.renameTo(target)
+                if (hadPreviousRuntime && backup.exists() && !backup.renameTo(target)) {
+                    throw IOException("Cannot activate runtime and cannot restore previous runtime")
+                }
                 error("Cannot activate runtime")
             }
-            deleteTree(backup)
+
+            // Activation is committed. Backup cleanup must not report a failed install
+            // after the new runtime has already become the active version.
+            runCatching { deleteTree(backup) }
             return manifest
         } catch (failure: Throwable) {
-            deleteTree(staging)
-            if (!target.exists() && backup.exists()) backup.renameTo(target)
+            runCatching { deleteTree(staging) }
+            if (!target.exists() && backup.exists() && !backup.renameTo(target)) {
+                failure.addSuppressed(IOException("Cannot restore previous runtime from backup"))
+            }
             throw failure
         }
     }
@@ -154,5 +167,6 @@ class RuntimeInstaller(private val runtimeRoot: File) {
     companion object {
         private const val MAX_FILE = 1024L * 1024L * 1024L
         private const val MAX_TOTAL = 4L * 1024L * 1024L * 1024L
+        private const val MAX_ENTRIES = 40000
     }
 }
