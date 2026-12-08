@@ -3,9 +3,11 @@ package org.fakerecompile.mediatek
 import android.app.Activity
 import android.os.Bundle
 import android.view.Gravity
+import android.widget.Button
 import android.widget.LinearLayout
 import android.widget.ScrollView
 import android.widget.TextView
+import org.fakerecompile.mediatek.runtime.RuntimeExecutionProbe
 import org.fakerecompile.mediatek.runtime.RuntimePaths
 
 class MainActivity : Activity() {
@@ -69,6 +71,41 @@ class MainActivity : Activity() {
             })
         }
 
+        val box64Installed = runtimeStatuses.any {
+            it.component.name == "BOX64" && it.installed
+        }
+        val probeStatus = TextView(this).apply {
+            textSize = 13f
+            setPadding(0, 12, 0, 8)
+            text = "Box64 execution check has not been run."
+        }
+        content.addView(probeStatus)
+        content.addView(Button(this).apply {
+            text = "Test Box64 Android Execution"
+            isEnabled = box64Installed
+            setOnClickListener { button ->
+                isEnabled = false
+                probeStatus.text = "Running Box64 --version..."
+                Thread({
+                    val result = RuntimeExecutionProbe(
+                        RuntimePaths(this).root,
+                        cacheDir
+                    ).checkBox64Version()
+                    runOnUiThread {
+                        if (isFinishing || isDestroyed) return@runOnUiThread
+                        probeStatus.text = buildString {
+                            append(if (result.started) "Process started" else "Process failed to start")
+                            if (result.exitCode != null) append(" · exit code: ${result.exitCode}")
+                            if (result.timedOut) append(" · timed out")
+                            result.error?.let { append("\\n").append(it) }
+                            if (result.output.isNotBlank()) append("\\n").append(result.output)
+                            append("\\nThis tests only Box64 startup, not Windows game compatibility.")
+                        }
+                        (button as Button).isEnabled = true
+                    }
+                }, "box64-runtime-probe").start()
+            }
+        })
         setContentView(ScrollView(this).apply { addView(content) })
     }
 }
