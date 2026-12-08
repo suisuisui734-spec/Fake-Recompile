@@ -76,13 +76,15 @@ jobs:
           with open("package/manifest.json", "w", encoding="utf-8") as f:
               json.dump(manifest, f, indent=2)
           PY
-          tar -C package -cf - manifest.json bin | zstd -T0 -19 -o box64-android-arm64.tar.zst
+          tar -C package -cf - bin | zstd -T0 -19 -o box64-android-arm64.tar.zst
           sha256sum box64-android-arm64.tar.zst
 
       - name: Upload Box64 runtime payload
         uses: actions/upload-artifact@v4
         with:
           name: box64-android-arm64
-          path: box64-android-arm64.tar.zst
+          path: |
+            box64-android-arm64.tar.zst
+            package/manifest.json
           if-no-files-found: error
           retention-days: 30
