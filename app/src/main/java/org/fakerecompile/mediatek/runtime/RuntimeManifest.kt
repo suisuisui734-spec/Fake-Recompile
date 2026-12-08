@@ -2,7 +2,7 @@ package org.fakerecompile.mediatek.runtime
 
 import org.json.JSONObject
 
-data class RuntimeFileSpec(val path: String, val size: Long, val sha256: String)
+data class RuntimeFileSpec(val path: String, val size: Long, val sha256: String, val executable: Boolean = false)
 data class RuntimeManifest(val component: RuntimeComponent, val version: String, val files: List<RuntimeFileSpec>) {
     companion object {
         fun parse(json: String, expected: RuntimeComponent): RuntimeManifest {
@@ -25,7 +25,7 @@ data class RuntimeManifest(val component: RuntimeComponent, val version: String,
                 require(size in 1..(1024L * 1024L * 1024L)) { "Invalid file size" }
                 val hash = item.getString("sha256").lowercase()
                 require(Regex("[a-f0-9]{64}").matches(hash)) { "Invalid SHA-256" }
-                files.add(RuntimeFileSpec(path, size, hash))
+                files.add(RuntimeFileSpec(path, size, hash, item.optBoolean("executable", false)))
             }
             return RuntimeManifest(component, version, files)
         }
