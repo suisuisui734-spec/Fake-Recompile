@@ -9,6 +9,7 @@ import org.fakerecompile.mediatek.backend.runtime.RuntimeEngine
 import org.fakerecompile.mediatek.backend.runtime.RuntimeInventory
 import org.fakerecompile.mediatek.backend.runtime.RuntimeInventoryReport
 import org.fakerecompile.mediatek.backend.store.GameCatalogDatabase
+import org.fakerecompile.mediatek.backend.validation.GameExecutableValidator
 import org.fakerecompile.mediatek.runtime.RuntimePaths
 import java.io.Closeable
 
@@ -25,6 +26,7 @@ class GameBackend(
 
     val catalog = GameCatalogDatabase(appContext)
     val prefixes = GamePrefixStore(appContext)
+    val executableValidator = GameExecutableValidator(appContext)
     val launches: LaunchCoordinator? = runtimeEngine?.let { engine -> LaunchCoordinator(engine) }
 
     fun inspectRuntimes(): RuntimeInventoryReport =
