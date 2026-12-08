@@ -8,6 +8,7 @@ import android.widget.LinearLayout
 import android.widget.ScrollView
 import android.widget.TextView
 import org.fakerecompile.mediatek.runtime.RuntimeExecutionProbe
+import org.fakerecompile.mediatek.runtime.RuntimeExecutionResult
 import org.fakerecompile.mediatek.runtime.RuntimePaths
 
 class MainActivity : Activity() {
@@ -54,9 +55,7 @@ class MainActivity : Activity() {
             } else {
                 runtimeStatuses.forEach { status ->
                     add("${status.component.name}: ${if (status.installed) "Payload present" else "Not installed"}")
-                    if (!status.installed) {
-                        add("  Missing: ${status.missingFiles.joinToString()}")
-                    }
+                    if (!status.installed) add("  Missing: ${status.missingFiles.joinToString()}")
                 }
             }
             add("")
@@ -80,32 +79,45 @@ class MainActivity : Activity() {
             text = "Box64 execution check has not been run."
         }
         content.addView(probeStatus)
-        content.addView(Button(this).apply {
+
+        val probeButton = Button(this).apply {
             text = "Test Box64 Android Execution"
             isEnabled = box64Installed
-            setOnClickListener { button ->
-                isEnabled = false
-                probeStatus.text = "Running Box64 --version..."
-                Thread({
-                    val result = RuntimeExecutionProbe(
-                        RuntimePaths(this).root,
-                        cacheDir
+        }
+        probeButton.setOnClickListener {
+            probeButton.isEnabled = false
+            probeStatus.text = "Running Box64 --version..."
+            Thread({
+                val result = runCatching {
+                    RuntimeExecutionProbe(
+                        RuntimePaths(this@MainActivity).root,
+                        this@MainActivity.cacheDir
                     ).checkBox64Version()
-                    runOnUiThread {
-                        if (isFinishing || isDestroyed) return@runOnUiThread
-                        probeStatus.text = buildString {
-                            append(if (result.started) "Process started" else "Process failed to start")
-                            if (result.exitCode != null) append(" · exit code: ${result.exitCode}")
-                            if (result.timedOut) append(" · timed out")
-                            result.error?.let { append("\\n").append(it) }
-                            if (result.output.isNotBlank()) append("\\n").append(result.output)
-                            append("\\nThis tests only Box64 startup, not Windows game compatibility.")
-                        }
-                        (button as Button).isEnabled = true
+                }.getOrElse { failure ->
+                    RuntimeExecutionResult(
+                        started = false,
+                        exitCode = null,
+                        output = "",
+                        timedOut = false,
+                        error = failure.javaClass.simpleName + ": " +
+                            (failure.message ?: "diagnostic failed")
+                    )
+                }
+                runOnUiThread {
+                    if (isFinishing || isDestroyed) return@runOnUiThread
+                    probeStatus.text = buildString {
+                        append(if (result.started) "Process started" else "Process failed to start")
+                        result.exitCode?.let { append(" · exit code: ").append(it) }
+                        if (result.timedOut) append(" · timed out")
+                        result.error?.let { append("\\n").append(it) }
+                        if (result.output.isNotBlank()) append("\\n").append(result.output)
+                        append("\\nThis tests only Box64 startup, not Windows game compatibility.")
                     }
-                }, "box64-runtime-probe").start()
-            }
-        })
+                    probeButton.isEnabled = box64Installed
+                }
+            }, "box64-runtime-probe").start()
+        }
+        content.addView(probeButton)
         setContentView(ScrollView(this).apply { addView(content) })
     }
 }
