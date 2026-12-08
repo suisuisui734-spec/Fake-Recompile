@@ -33,7 +33,7 @@ android {
         }
     }
 
-    compileOptions {
+    dependencies {\n        implementation("com.github.luben:zstd-jni:1.5.6-9")\n    }\n\n    compileOptions {
         sourceCompatibility = JavaVersion.VERSION_17
         targetCompatibility = JavaVersion.VERSION_17
     }
