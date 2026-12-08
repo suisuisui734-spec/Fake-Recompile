@@ -10,18 +10,18 @@ import java.io.File
  */
 class WinePrefixInitializer(
     private val executor: RuntimeCommandExecutor,
-    private val wineExecutable: File,
+    private val winebootExecutable: File,
     private val workingDirectory: File
 ) {
     fun initialize(gameId: Long, prefixDirectory: File): PrefixInitializationResult {
         require(gameId > 0) { "Game id must be positive" }
-        require(wineExecutable.isAbsolute) { "Wine executable must be absolute" }
+        require(winebootExecutable.isAbsolute) { "Wine executable must be absolute" }
         require(workingDirectory.isDirectory) { "Runtime working directory is missing" }
         require(prefixDirectory.isDirectory) { "Prefix workspace is missing" }
 
         val command = RuntimeCommand(
-            executable = wineExecutable,
-            arguments = listOf("wineboot", "--init"),
+            executable = winebootExecutable,
+            arguments = listOf("--init"),
             workingDirectory = workingDirectory,
             environment = mapOf(
                 "WINEPREFIX" to prefixDirectory.absolutePath,
