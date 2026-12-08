@@ -2,6 +2,8 @@ package org.fakerecompile.mediatek.backend
 
 import android.content.Context
 import org.fakerecompile.mediatek.backend.diagnostics.DeviceCompatibilityInspector
+import org.fakerecompile.mediatek.backend.diagnostics.GraphicsDiagnostics
+import org.fakerecompile.mediatek.backend.diagnostics.GraphicsReport
 import org.fakerecompile.mediatek.backend.diagnostics.DeviceCompatibilityReport
 import org.fakerecompile.mediatek.backend.launch.LaunchCoordinator
 import org.fakerecompile.mediatek.backend.prefix.GamePrefixStore
@@ -27,10 +29,13 @@ class GameBackend(
     val catalog = GameCatalogDatabase(appContext)
     val prefixes = GamePrefixStore(appContext)
     val executableValidator = GameExecutableValidator(appContext)
+    val graphics = GraphicsDiagnostics()
     val launches: LaunchCoordinator? = runtimeEngine?.let { engine -> LaunchCoordinator(engine) }
 
     fun inspectRuntimes(): RuntimeInventoryReport =
         RuntimeInventory(runtimeRoot).inspect()
+
+    fun inspectGraphics(): GraphicsReport = graphics.inspect()
 
     fun inspectDevice(): DeviceCompatibilityReport =
         DeviceCompatibilityInspector(appContext).inspect(inspectRuntimes())
