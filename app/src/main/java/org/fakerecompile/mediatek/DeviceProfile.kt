@@ -17,7 +17,11 @@ data class DeviceProfile(
         fun detect(context: Context): DeviceProfile {
             val manufacturer = Build.MANUFACTURER.orEmpty()
             val hardware = Build.HARDWARE.orEmpty()
-            val socModel = Build.SOC_MODEL.orEmpty()
+            val socModel = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+                Build.SOC_MODEL.orEmpty()
+            } else {
+                ""
+            }
             val isMediaTek = manufacturer.contains("mediatek", ignoreCase = true) ||
                 hardware.startsWith("mt", ignoreCase = true) ||
                 socModel.startsWith("MT", ignoreCase = true)
