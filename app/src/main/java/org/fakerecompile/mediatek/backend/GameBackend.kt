@@ -25,7 +25,7 @@ class GameBackend(
 
     val catalog = GameCatalogDatabase(appContext)
     val prefixes = GamePrefixStore(appContext)
-    val launches: LaunchCoordinator? = runtimeEngine?.let(::LaunchCoordinator)
+    val launches: LaunchCoordinator? = runtimeEngine?.let { engine -> LaunchCoordinator(engine) }
 
     fun inspectRuntimes(): RuntimeInventoryReport =
         RuntimeInventory(runtimeRoot).inspect()
